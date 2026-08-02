@@ -973,6 +973,27 @@
                                             Style="{StaticResource ModernButton}"
                                             Click="ExamAnswer_Click" />
                                 </UniformGrid>
+                                <StackPanel x:Name="MissingLettersExamPanel"
+                                            Visibility="Collapsed"
+                                            Orientation="Horizontal"
+                                            HorizontalAlignment="Center"
+                                            Margin="0,10,0,20">
+                                    <TextBox x:Name="txtMissingExamAnswer"
+                                             Width="300"
+                                             Height="55"
+                                             FontSize="28"
+                                             FontWeight="Bold"
+                                             HorizontalContentAlignment="Center"
+                                             VerticalContentAlignment="Center"
+                                             TextAlignment="Center"
+                                             BorderBrush="#B2BEC3"
+                                             BorderThickness="2"
+                                             Margin="0,0,15,0" />
+                                    <Button Content="Kiểm Tra"
+                                            Width="140"
+                                            Style="{StaticResource ModernButton}"
+                                            Click="ExamAnswer_Click" />
+                                </StackPanel>
 
                                 <Button x:Name="btnExamSkip"
                                         Content="Bỏ Qua Câu Này"

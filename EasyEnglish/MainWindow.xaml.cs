@@ -12,6 +12,7 @@ using System.Windows.Media.Imaging;
 using System.Speech.Synthesis;
 using System.Windows.Threading;
 using System.Diagnostics;
+using EasyEnglish;
 
 namespace EnglishVocabApp
 {
@@ -32,10 +33,10 @@ namespace EnglishVocabApp
         private int currentQuestionIndex = 0;
         private int totalQuestionsForSession = 10;
         private List<Word> questionPool = new List<Word>(); // Danh sách đã xáo trộn
-        private Queue<string> gameQueue = new Queue<string>();
-        private Queue<string> examGameQueue = new Queue<string>();
+        private Queue<GameType> gameQueue = new Queue<GameType>();
+        private Queue<GameType> examGameQueue = new Queue<GameType>();
         private string currentCorrectAnswer = "";
-        private string activeGameType = "";
+        private GameType activeGameType;
 
         // --- Biến Kiểm Tra (Exam) ---
         private DispatcherTimer examTimer = new DispatcherTimer();
@@ -44,8 +45,8 @@ namespace EnglishVocabApp
         private int examScore = 0;
         private Word currentExamWord; // Truy ngược từ gốc
         private Word currentLearnWord; // Truy ngược từ gốc
-        private Dictionary<string, List<string>> examWrongWords = new Dictionary<string, List<string>>();
-        private Stopwatch lessonStopwatch= new Stopwatch();
+        private Dictionary<string, List<GameType>> examWrongWords = new Dictionary<string, List<GameType>>();
+        private Stopwatch lessonStopwatch = new Stopwatch();
         public MainWindow()
         {
             InitializeComponent();
@@ -95,8 +96,12 @@ namespace EnglishVocabApp
 
         private void SaveLocalDatabase()
         {
-            try { File.WriteAllText(dbPath, JsonSerializer.Serialize(db, new JsonSerializerOptions { WriteIndented = true })); }
-            catch { }
+            try
+            {
+                File.WriteAllText(dbPath, JsonSerializer.Serialize(db, new JsonSerializerOptions { WriteIndented = true }));
+            }
+            catch
+            { }
         }
         private List<IHistoryRecord> GetAllHistoryRecords()
         {
@@ -353,7 +358,7 @@ namespace EnglishVocabApp
                     string newName = Microsoft.VisualBasic.Interaction.InputBox("Sửa tên nhóm:", "Sửa Nhóm", t.Name);
                     if (!string.IsNullOrWhiteSpace(newName) && !db.Topics.Any(x => x.Name.ToLower() == newName.ToLower() && x != t))
                     {
-                        ChangeLogToNewName(t.Name ,newName);
+                        ChangeLogToNewName(t.Name, newName);
                         t.Name = newName;
                         SaveLocalDatabase();
                         RefreshTopicDropdowns();
@@ -483,8 +488,13 @@ namespace EnglishVocabApp
         {
             if (lstTopics.SelectedItem is Topic t && lstWordsInTopic.SelectedItem is Word w)
             {
-                t.Words.Remove(w); SaveLocalDatabase(); lstWordsInTopic.ItemsSource = null; lstWordsInTopic.ItemsSource = t.Words; QuickViewPanel.Visibility = Visibility.Collapsed;
-                lstTopics.Items.Refresh();
+                if (MessageBox.Show($"Xóa từ '{w.EnglishUpper}'?", "Xác nhận", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                {
+                    t.Words.Remove(w); SaveLocalDatabase();
+                    lstWordsInTopic.ItemsSource = null; lstWordsInTopic.ItemsSource = t.Words;
+                    QuickViewPanel.Visibility = Visibility.Collapsed;
+                    lstTopics.Items.Refresh();
+                }
             }
             else MessageBox.Show("Vui lòng chọn một từ vựng bên trên để xóa.");
         }
@@ -636,11 +646,11 @@ namespace EnglishVocabApp
                     MessageBox.Show("Cần tối thiểu 4 từ để có đủ đáp án tạo trắc nghiệm. Hãy thêm hoặc tích chọn thêm từ!", "Lưu ý"); return;
                 }
                 currentLessonWords = wordsToUse;
-                totalQuestionsForSession = db.Settings.QuestionsCount* currentLessonWords.Count;
-                if(currentLessonWords.Count<10)
+                totalQuestionsForSession = db.Settings.QuestionsCount * currentLessonWords.Count;
+                if (currentLessonWords.Count < 10)
                 {
                     totalQuestionsForSession = 30;
-                }    
+                }
                 currentQuestionIndex = 0;
 
                 questionPool.Clear();
@@ -681,11 +691,13 @@ namespace EnglishVocabApp
         private void RestartLesson_Click(object sender, RoutedEventArgs e)
         {
             lessonStopwatch.Restart(); // Bắt đầu đếm
-            currentQuestionIndex = 0; if (gameQueue != null) gameQueue.Clear(); LoadQuestion(); }
+            currentQuestionIndex = 0; if (gameQueue != null) gameQueue.Clear(); LoadQuestion();
+        }
         private void EndLesson_Click(object sender, RoutedEventArgs e)
         {
             lessonStopwatch.Stop(); // Dừng đếm
-            LessonSetupPanel.Visibility = Visibility.Visible; LessonPanel.Visibility = Visibility.Collapsed; }
+            LessonSetupPanel.Visibility = Visibility.Visible; LessonPanel.Visibility = Visibility.Collapsed;
+        }
 
         private void LoadQuestion()
         {
@@ -698,7 +710,7 @@ namespace EnglishVocabApp
                     lessonStopwatch.Stop(); // Dừng đếm
                     // Lấy ra thời gian đã trôi qua
                     TimeSpan timeSpent = lessonStopwatch.Elapsed;
-                    db.History.Add(new HistoryRecord { Date = DateTime.Now,TotalTime=timeSpent, Type = "Luyện Tập", TopicName = currentLearningTopic.Name, TotalWord = currentLearningTopic.TotalWords, LearnedWord = currentLessonWords.Count(), ScoreText = $"{totalQuestionsForSession} câu" });
+                    db.History.Add(new HistoryRecord { Date = DateTime.Now, TotalTime = timeSpent, Type = "Luyện Tập", TopicName = currentLearningTopic.Name, TotalWord = currentLearningTopic.TotalWords, LearnedWord = currentLessonWords.Count(), ScoreText = $"{totalQuestionsForSession} câu" });
                     SaveLocalDatabase();
                     lstHistory.ItemsSource = GetAllHistoryRecords();
                     LessonPanel.Visibility = Visibility.Collapsed;
@@ -717,12 +729,12 @@ namespace EnglishVocabApp
                 // ==========================================
                 // 1. THUẬT TOÁN SHUFFLE BAG (CHIA BÀI 30/70)
                 // ==========================================
-                if (gameQueue == null) gameQueue = new Queue<string>(); // Đề phòng lỗi null
+                if (gameQueue == null) gameQueue = new Queue<GameType>(); // Đề phòng lỗi null
 
                 if (gameQueue.Count == 0)
                 {
-                    List<string> tempGames = new List<string>();
-                    List<string> others = new List<string>();
+                    List<GameType> tempGames = new List<GameType>();
+                    List<GameType> others = new List<GameType>();
 
                     // 1. TÍNH TOÁN SỐ LÁ BÀI CỐ ĐỊNH
                     int missingSlots = 0;
@@ -732,21 +744,21 @@ namespace EnglishVocabApp
                     if (db.Settings.GameMissing)
                     {
                         missingSlots = 3;
-                        for (int i = 0; i < missingSlots; i++) tempGames.Add("MissingLetters");
+                        for (int i = 0; i < missingSlots; i++) tempGames.Add(GameType.MissingLetters);
                     }
                     // Nếu có bật game Image -> Cố định cho nó 2 lá (20%)
                     if (db.Settings.GameImage)
                     {
                         imageSlots = 2;
-                        for (int i = 0; i < imageSlots; i++) tempGames.Add("MatchImage");
+                        for (int i = 0; i < imageSlots; i++) tempGames.Add(GameType.MatchImage);
                     }
 
                     // Gom các game phụ
-                    if (db.Settings.GameMeaning) others.Add("MatchMeaning");
-                    if (db.Settings.GameMeaningViEn) others.Add("MatchMeaningViEn");
-                    if (db.Settings.GameListen) others.Add("ListenSelect");
+                    if (db.Settings.GameMeaning) others.Add(GameType.MatchMeaningEnVi);
+                    if (db.Settings.GameMeaningViEn) others.Add(GameType.MatchMeaningViEn);
+                    if (db.Settings.GameListen) others.Add(GameType.ListenSelectEnVi);
 
-                    if (others.Count == 0) others.Add("MatchMeaning"); // Fallback an toàn nếu ko bật game nào
+                    if (others.Count == 0) others.Add(GameType.MatchMeaningEnVi); // Fallback an toàn nếu ko bật game nào
 
                     // Xáo trộn nhóm game phụ để chia slot công bằng (tránh game nào cũng đứng đầu)
                     var shuffledOthers = others.OrderBy(x => Guid.NewGuid()).ToList();
@@ -773,12 +785,12 @@ namespace EnglishVocabApp
                 // 2. CHẶN LỖI ẢNH (FALLBACK)
                 // ==========================================
                 // Nếu bốc trúng game Hình Ảnh, nhưng từ vựng lại không có ảnh -> Bẻ lái sang đoán nghĩa
-                if (activeGameType == "MatchImage" && string.IsNullOrEmpty(currentLearnWord.ImageUrl))
+                if (activeGameType == GameType.MatchImage && string.IsNullOrEmpty(currentLearnWord.ImageUrl))
                 {
-                    activeGameType = "MatchMeaning";
+                    activeGameType = GameType.MatchMeaningEnVi;
                 }
 
-                if (activeGameType == "MatchMeaning")
+                if (activeGameType == GameType.MatchMeaningEnVi)
                 {
                     AnswersGrid.Visibility = txtQuestionText.Visibility = Visibility.Visible;
                     txtGameTitle.Text = "Nghĩa tiếng Việt là gì?"; txtQuestionText.Text = currentLearnWord.EnglishUpper; currentCorrectAnswer = currentLearnWord.MainMeaningVi;
@@ -786,7 +798,7 @@ namespace EnglishVocabApp
                     options.AddRange(currentLessonWords.Where(w => w.English != currentLearnWord.English).Select(w => w.MainMeaningVi).Distinct().OrderBy(x => Guid.NewGuid()).Take(3));
                     PopulateAnswers(options);
                 }
-                else if (activeGameType == "MatchMeaningViEn")
+                else if (activeGameType == GameType.MatchMeaningViEn)
                 {
                     AnswersGrid.Visibility = txtQuestionText.Visibility = Visibility.Visible;
                     txtGameTitle.Text = "Chọn từ tiếng Anh tương ứng:"; txtQuestionText.Text = char.ToUpper(currentLearnWord.MainMeaningVi[0]) + currentLearnWord.MainMeaningVi.Substring(1); currentCorrectAnswer = currentLearnWord.EnglishUpper;
@@ -794,7 +806,7 @@ namespace EnglishVocabApp
                     options.AddRange(currentLessonWords.Where(w => w.English != currentLearnWord.English).Select(w => w.EnglishUpper).Distinct().OrderBy(x => Guid.NewGuid()).Take(3));
                     PopulateAnswers(options);
                 }
-                else if (activeGameType == "MatchImage")
+                else if (activeGameType == GameType.MatchImage)
                 {
                     txtGameTitle.Text = "Hình ảnh này là từ gì?";
                     imgQuestionImage.Visibility = AnswersGrid.Visibility = Visibility.Visible;
@@ -805,7 +817,7 @@ namespace EnglishVocabApp
                     options.AddRange(currentLessonWords.Where(w => w.English != currentLearnWord.English).Select(w => w.EnglishUpper).Distinct().OrderBy(x => Guid.NewGuid()).Take(3));
                     PopulateAnswers(options);
                 }
-                else if (activeGameType == "MissingLetters")
+                else if (activeGameType == GameType.MissingLetters)
                 {
                     txtGameTitle.Text = "Điền chữ cái còn thiếu";
                     txtGameHint.Visibility = Visibility.Visible; txtGameHint.Text = $"(Gợi ý: {char.ToUpper(currentLearnWord.MainMeaningVi[0]) + currentLearnWord.MainMeaningVi.Substring(1)})";
@@ -831,7 +843,7 @@ namespace EnglishVocabApp
                 //    options.AddRange(currentLessonWords.Where(w => w.English != currentLearnWord.English).Select(w => w.EnglishUpper).Distinct().OrderBy(x => Guid.NewGuid()).Take(3));
                 //    PopulateAnswers(options);
                 //}
-                else if (activeGameType == "ListenSelect")
+                else if (activeGameType == GameType.ListenSelectEnVi)
                 {
                     // 1. Cập nhật tiêu đề game để người học biết cần chọn nghĩa tiếng Việt
                     txtGameTitle.Text = "Nghe và chọn nghĩa tiếng Việt";
@@ -881,7 +893,7 @@ namespace EnglishVocabApp
             try
             {
                 Button btn = sender as Button; string ans = btn.Content.ToString();
-                if (activeGameType == "MatchMeaningViEn" || activeGameType == "MatchImage") if (ans != "---") ReadEnglishTextRandomVoice(ans);
+                if (activeGameType == GameType.MatchMeaningViEn || activeGameType == GameType.MatchImage) if (ans != "---") ReadEnglishTextRandomVoice(ans);
 
                 if (ans == currentCorrectAnswer)
                 {
@@ -920,43 +932,48 @@ namespace EnglishVocabApp
             // 2. LOGIC TÚI XÁO TRỘN ĐẢM BẢO TỶ LỆ 
             if (examGameQueue.Count == 0)
             {
-                List<string> tempExamGames = new List<string>
+                List<GameType> tempExamGames = new List<GameType>
                     {
-                        "MatchMeaning", "MatchMeaning",                             // 2 slot (20%)
-                        "MatchMeaningViEn", "MatchMeaningViEn","MatchMeaningViEn",  // 3 slot (30%)
-                        "ListenSelect", "ListenSelect",                             // 2 slot (20%) - Nghe chọn TA
-                        "ListenSelectVi", "ListenSelectVi", "ListenSelectVi"        // 3 slot (30%) - Nghe chọn TV
+                       GameType.MatchMeaningEnVi, GameType.MatchMeaningEnVi,                             // 2 slot (20%)
+                        GameType.MatchMeaningViEn,  GameType.MatchMeaningViEn,GameType.MatchMeaningViEn,  // 3 slot (30%)
+                         GameType.ListenSelectEnEn,// 1 slot (10%) - Nghe chọn TA
+                        GameType.MissingLetters, GameType.MissingLetters,                           // 2slot (20%) - Chính tả   
+                         GameType.ListenSelectEnVi,  GameType.ListenSelectEnVi   // 2 slot (20%) - Nghe chọn TV
             };
 
                 var shuffledExam = tempExamGames.OrderBy(x => Guid.NewGuid()).ToList();
-                foreach (var g in shuffledExam) examGameQueue.Enqueue(g);
+                foreach (var g in shuffledExam)
+                {
+                    examGameQueue.Enqueue(g);
+                }
             }
 
             // 3. Bốc game ra để làm
             activeGameType = examGameQueue.Dequeue();
-
-            if (activeGameType == "MatchMeaning")
+            ExamAnswersGrid.Visibility = Visibility.Visible;
+            MissingLettersExamPanel.Visibility = Visibility.Collapsed;
+            if (activeGameType == GameType.MatchMeaningEnVi)
             {
                 txtExamGameTitle.Text = "Nghĩa tiếng Việt là gì?"; txtExamQuestionText.Text = currentExamWord.EnglishUpper; currentCorrectAnswer = currentExamWord.MainMeaningVi;
                 var options = new List<string> { currentCorrectAnswer };
                 options.AddRange(currentLessonWords.Where(w => w.English != currentExamWord.English).Select(w => w.MainMeaningVi).Distinct().OrderBy(x => Guid.NewGuid()).Take(3));
                 PopulateExamAnswers(options);
             }
-            else if (activeGameType == "MatchMeaningViEn")
+            else if (activeGameType == GameType.MatchMeaningViEn)
             {
                 txtExamGameTitle.Text = "Chọn từ tiếng Anh tương ứng:"; txtExamQuestionText.Text = char.ToUpper(currentExamWord.MainMeaningVi[0]) + currentExamWord.MainMeaningVi.Substring(1); currentCorrectAnswer = currentExamWord.EnglishUpper;
                 var options = new List<string> { currentCorrectAnswer };
                 options.AddRange(currentLessonWords.Where(w => w.English != currentExamWord.English).Select(w => w.EnglishUpper).Distinct().OrderBy(x => Guid.NewGuid()).Take(3));
                 PopulateExamAnswers(options);
             }
-            else if (activeGameType == "ListenSelect")
+            else if (activeGameType == GameType.ListenSelectEnEn)
             {
                 txtExamGameTitle.Text = "Nghe và chọn từ chính xác"; txtExamQuestionText.Text = ""; ExamAudioIndicator.Visibility = Visibility.Visible; currentCorrectAnswer = currentExamWord.EnglishUpper;
                 var options = new List<string> { currentCorrectAnswer };
                 options.AddRange(currentLessonWords.Where(w => w.English != currentExamWord.English).Select(w => w.EnglishUpper).Distinct().OrderBy(x => Guid.NewGuid()).Take(3));
                 PopulateExamAnswers(options);
             }
-            else if (activeGameType == "ListenSelectVi")
+            else if (activeGameType == GameType.ListenSelectEnVi)
             {
                 txtExamGameTitle.Text = "Nghe và chọn nghĩa tiếng Việt";
                 txtExamQuestionText.Text = ""; // Ẩn chữ đi để ép nghe
@@ -974,11 +991,28 @@ namespace EnglishVocabApp
 
                 PopulateExamAnswers(options);
             }
+            else if (activeGameType == GameType.MissingLetters)
+            {
+                txtExamGameTitle.Text = "Nhập từ tiếng anh tương ứng:";
+                txtMissingExamAnswer.Text = "";
+                txtMissingExamAnswer.Foreground = new SolidColorBrush(Colors.Black);
+                txtExamQuestionText.Text = currentExamWord.MainMeaningVi;
+                ExamAudioIndicator.Visibility = Visibility.Collapsed;
+                currentCorrectAnswer = currentExamWord.EnglishUpper;
+                ExamAnswersGrid.Visibility = Visibility.Collapsed;
+                MissingLettersExamPanel.Visibility = Visibility.Visible;
+            }
 
             // GIẢM GIỜ THEO CÀI ĐẶT
-            examTimeLeft = db.Settings.ExamTime; txtExamTimer.Text = examTimeLeft.ToString(); examTimer.Start();
+            examTimeLeft = db.Settings.ExamTime;
+            if (activeGameType == GameType.MissingLetters)
+            {
+                examTimeLeft = db.Settings.ExamTime * 2; // Nếu là game điền chữ thì gấp đôi thời gian
+            }
+            txtExamTimer.Text = examTimeLeft.ToString();
+            examTimer.Start();
             // Nếu rơi vào 1 trong 2 game Nghe thì mới phát âm thanh
-            if (activeGameType == "ListenSelect" || activeGameType == "ListenSelectVi")
+            if (activeGameType == GameType.ListenSelectEnEn || activeGameType == GameType.ListenSelectEnVi)
             {
                 // LUÔN LUÔN truyền chữ tiếng Anh vào hàm đọc, bất kể đáp án đúng là Anh hay Việt
                 ReadEnglishTextRandomVoice(currentExamWord.English);
@@ -1011,32 +1045,59 @@ namespace EnglishVocabApp
             btnExamAns1.IsEnabled = btnExamAns2.IsEnabled = btnExamAns3.IsEnabled = btnExamAns4.IsEnabled = false;
             btnExamSkip.Visibility = Visibility.Collapsed;
 
-            Button correctBtn = null;
-            if (btnExamAns1.Content.ToString() == currentCorrectAnswer) correctBtn = btnExamAns1;
-            else if (btnExamAns2.Content.ToString() == currentCorrectAnswer) correctBtn = btnExamAns2;
-            else if (btnExamAns3.Content.ToString() == currentCorrectAnswer) correctBtn = btnExamAns3;
-            else if (btnExamAns4.Content.ToString() == currentCorrectAnswer) correctBtn = btnExamAns4;
-
-            if (clickedBtn != null && clickedBtn.Content.ToString() == currentCorrectAnswer)
+            if (activeGameType == GameType.MissingLetters)
             {
-                clickedBtn.Background = new SolidColorBrush(Colors.Green); examScore++;
-                if (activeGameType == "MatchMeaningViEn") ReadEnglishTextRandomVoice(currentCorrectAnswer);
-            }
-            else
-            {
-                if (clickedBtn != null) clickedBtn.Background = new SolidColorBrush(Colors.Red);
-                if (correctBtn != null) correctBtn.Background = new SolidColorBrush(Colors.Green);
-
-                // LƯU TỪ SAI TRUY NGƯỢC
-                if (!examWrongWords.ContainsKey(currentExamWord.EnglishUpper))
+                if (txtMissingExamAnswer.Text.ToUpper().Trim() == currentCorrectAnswer)
                 {
-                    examWrongWords[currentExamWord.EnglishUpper] = new List<string> { activeGameType };
+                    txtMissingExamAnswer.Foreground = new SolidColorBrush(Colors.Green); examScore++;
+                    ReadEnglishTextRandomVoice(currentCorrectAnswer);
                 }
                 else
                 {
-                    if (!examWrongWords[currentExamWord.EnglishUpper].Contains(activeGameType))
+                    txtMissingExamAnswer.Foreground = new SolidColorBrush(Colors.Red);
+
+                    if (!examWrongWords.ContainsKey(currentExamWord.EnglishUpper))
                     {
-                        examWrongWords[currentExamWord.EnglishUpper].Add(activeGameType);
+                        examWrongWords[currentExamWord.EnglishUpper] = new List<GameType> { activeGameType };
+                    }
+                    else
+                    {
+                        if (!examWrongWords[currentExamWord.EnglishUpper].Contains(activeGameType))
+                        {
+                            examWrongWords[currentExamWord.EnglishUpper].Add(activeGameType);
+                        }
+                    }
+                }
+            }
+            else
+            {
+                Button correctBtn = null;
+                if (btnExamAns1.Content.ToString() == currentCorrectAnswer) correctBtn = btnExamAns1;
+                else if (btnExamAns2.Content.ToString() == currentCorrectAnswer) correctBtn = btnExamAns2;
+                else if (btnExamAns3.Content.ToString() == currentCorrectAnswer) correctBtn = btnExamAns3;
+                else if (btnExamAns4.Content.ToString() == currentCorrectAnswer) correctBtn = btnExamAns4;
+
+                if (clickedBtn != null && clickedBtn.Content.ToString() == currentCorrectAnswer)
+                {
+                    clickedBtn.Background = new SolidColorBrush(Colors.Green); examScore++;
+                    if (activeGameType == GameType.MatchMeaningViEn) ReadEnglishTextRandomVoice(currentCorrectAnswer);
+                }
+                else
+                {
+                    if (clickedBtn != null) clickedBtn.Background = new SolidColorBrush(Colors.Red);
+                    if (correctBtn != null) correctBtn.Background = new SolidColorBrush(Colors.Green);
+
+                    // LƯU TỪ SAI TRUY NGƯỢC
+                    if (!examWrongWords.ContainsKey(currentExamWord.EnglishUpper))
+                    {
+                        examWrongWords[currentExamWord.EnglishUpper] = new List<GameType> { activeGameType };
+                    }
+                    else
+                    {
+                        if (!examWrongWords[currentExamWord.EnglishUpper].Contains(activeGameType))
+                        {
+                            examWrongWords[currentExamWord.EnglishUpper].Add(activeGameType);
+                        }
                     }
                 }
             }
@@ -1047,7 +1108,7 @@ namespace EnglishVocabApp
 
         private void FinishExam()
         {
-            examTimer.Stop(); examAudioTimer.Stop(); 
+            examTimer.Stop(); examAudioTimer.Stop();
             lessonStopwatch.Stop(); // Dừng đếm
             ExamRunningPanel.Visibility = Visibility.Collapsed; ExamResultPanel.Visibility = Visibility.Visible;
 
@@ -1091,7 +1152,7 @@ namespace EnglishVocabApp
         }
         private void CancelExam_Click(object sender, RoutedEventArgs e)
         {
-            examTimer.Stop(); examAudioTimer.Stop(); 
+            examTimer.Stop(); examAudioTimer.Stop();
             lessonStopwatch.Stop(); // Dừng đếm
             ExamRunningPanel.Visibility = Visibility.Collapsed; ExamSetupPanel.Visibility = Visibility.Visible;
             foreach (TabItem tab in MainTabControl.Items)
@@ -1107,16 +1168,17 @@ namespace EnglishVocabApp
                 TotalTime = lessonStopwatch.Elapsed,
                 TopicName = currentLearningTopic.Name,
                 ScoreText = $"{examScore}/{totalQuestionsForSession} điểm",
+                WrongWordsDic = examWrongWords
             });
             SaveLocalDatabase(); lstHistory.ItemsSource = GetAllHistoryRecords();
         }
 
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
-            if(ExamRunningPanel.Visibility==Visibility.Visible)
+            if (ExamRunningPanel.Visibility == Visibility.Visible)
             {
                 CancelExam_Click(null, null);
-            }    
+            }
         }
     }
 }

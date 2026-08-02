@@ -1,4 +1,5 @@
-﻿using static System.Net.Mime.MediaTypeNames;
+﻿using EasyEnglish;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace EnglishVocabApp
 {
@@ -13,7 +14,7 @@ namespace EnglishVocabApp
             public string ScoreText { get; set; } = string.Empty;
             public int TotalWord { get; set; }
             public int LearnedWord { get; set; }
-            public Dictionary<string,List<string>> WrongWordsDic { get; set; } = new Dictionary<string, List<string>>();
+            public Dictionary<string,List<GameType>> WrongWordsDic { get; set; } = new Dictionary<string, List<GameType>>();
             public string WrongWordsStr { get; set; } = string.Empty;
             public string DisplayText => UpdateDisplayText();
             private string UpdateDisplayText()
@@ -42,7 +43,7 @@ namespace EnglishVocabApp
                 }
                 return text;
             }
-            public static List<string> SummaryWrongWords(Dictionary<string,List<string>> wrongWordsDic)
+            public static List<string> SummaryWrongWords(Dictionary<string,List<GameType>> wrongWordsDic)
             {
                 var wrongWords = new List<string>();
                 foreach (var kvp in wrongWordsDic)
