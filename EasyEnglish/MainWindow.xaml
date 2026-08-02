@@ -1,0 +1,1158 @@
+﻿<Window x:Class="EnglishVocabApp.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="English Vocab Master V16"
+        Height="900"
+        Width="1200"
+        WindowStartupLocation="CenterScreen"
+        MinHeight="900"
+        MinWidth="1200"
+        FontFamily="Segoe UI"
+        Background="#F0F2F5"
+        Closing="Window_Closing"    
+        >
+
+    <Window.Resources>
+        <Style TargetType="Button"
+               x:Key="ModernButton">
+            <Setter Property="Background"
+                    Value="#6C5CE7" />
+            <Setter Property="Foreground"
+                    Value="White" />
+            <Setter Property="FontWeight"
+                    Value="Bold" />
+            <Setter Property="FontSize"
+                    Value="14" />
+            <Setter Property="Padding"
+                    Value="5,8" />
+            <Setter Property="BorderThickness"
+                    Value="0" />
+            <Setter Property="Cursor"
+                    Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver"
+                         Value="True">
+                    <Setter Property="Background"
+                            Value="#A29BFE" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- HEADER: Lời chào người dùng -->
+        <Grid Grid.Row="0"
+              Margin="20,15,20,0">
+            <TextBlock x:Name="txtGreeting"
+                       Text="Xin chào Bò Huy !"
+                       HorizontalAlignment="Right"
+                       FontSize="18"
+                       FontWeight="Bold"
+                       Foreground="#6C5CE7" />
+            <TextBlock Text="Phần mềm ôn luyện từ vựng tiếng anh thông minh"
+                       HorizontalAlignment="Left"
+                       FontSize="18"
+                       FontWeight="Bold"
+                       Foreground="#6C5CE7" />
+        </Grid>
+
+        <TabControl x:Name="MainTabControl"
+                    Grid.Row="1"
+                    FontSize="15"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Margin="10">
+
+            <!-- ================= TAB 1: TRA TỪ ================= -->
+            <TabItem Header="🔍 Tra Từ"
+                     Background="White">
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="11*" />
+                        <ColumnDefinition Width="73*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Border Background="White"
+                            CornerRadius="12"
+                            Padding="15"
+                            Margin="0,0,0,15"
+                            Grid.ColumnSpan="2">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="txtSearch"
+                                     Height="45"
+                                     FontSize="18"
+                                     Padding="15,0"
+                                     VerticalContentAlignment="Center"
+                                     BorderBrush="#DFE6E9"
+                                     BorderThickness="2"
+                                     Margin="0,0,15,0"
+                                     KeyDown="txtSearch_KeyDown" />
+                            <Button Content="Tra Cứu Từ"
+                                    Grid.Column="1"
+                                    Width="130"
+                                    Style="{StaticResource ModernButton}"
+                                    Click="Search_Click" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Màn hình chờ -->
+                    <Border x:Name="WelcomePanel"
+                            Background="White"
+                            Padding="15"
+                            CornerRadius="12"
+                            Grid.Row="1"
+                            Grid.ColumnSpan="2">
+                        <StackPanel VerticalAlignment="Center">
+                            <Image Source="Images/page1.jpg"
+                                   Opacity="0.7"
+                                   Margin="0,0,0,20"
+                                   Stretch="Fill">
+
+                                <Image.RenderTransform>
+                                    <TranslateTransform x:Name="imgTranslate"
+                                                        Y="350" />
+                                </Image.RenderTransform>
+                            </Image>
+                            <TextBlock Text="Nhập từ tiếng Anh không dấu để tra cứu!"
+                                       FontSize="20"
+                                       Foreground="#B2BEC3"
+                                       HorizontalAlignment="Center"
+                                       FontWeight="Bold" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock x:Name="txtLoading"
+                               Text="Đang kiểm tra từ điển và xử lý dữ liệu..."
+                               Grid.Row="1"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Center"
+                               FontSize="18"
+                               Foreground="#636E72"
+                               Visibility="Collapsed"
+                               Grid.Column="1"
+                               Margin="434,0,0,0" />
+
+                    <ScrollViewer Grid.Row="1"
+                                  VerticalScrollBarVisibility="Auto"
+                                  Grid.ColumnSpan="2">
+                        <Grid x:Name="ResultGrid"
+                              Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="380" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Background="White"
+                                    CornerRadius="12"
+                                    Padding="20"
+                                    Margin="0,0,15,0"
+                                    VerticalAlignment="Top">
+                                <StackPanel>
+                                    <Border CornerRadius="10"
+                                            ClipToBounds="True"
+                                            Height="280"
+                                            Background="#F5F6FA"
+                                            Padding="10">
+                                        <Image x:Name="imgWord"
+                                               Stretch="Uniform" />
+                                    </Border>
+                                    <TextBlock x:Name="txtEngWord"
+                                               FontSize="36"
+                                               FontWeight="Bold"
+                                               Foreground="#2D3436"
+                                               HorizontalAlignment="Center"
+                                               Margin="0,15,0,0" />
+                                    <TextBlock x:Name="txtPhonetic"
+                                               Text="/.../"
+                                               HorizontalAlignment="Center"
+                                               Margin="0,5,0,15"
+                                               FontSize="18"
+                                               Foreground="#0984E3" />
+
+                                    <UniformGrid Columns="2"
+                                                 Margin="0,0,0,20">
+                                        <Button Content="🔊 Nữ (US)"
+                                                Background="#00CEC9"
+                                                Style="{StaticResource ModernButton}"
+                                                Margin="0,0,5,0"
+                                                Click="PlayAudioFemale_Click" />
+                                        <Button Content="🔊 Nam (US)"
+                                                Background="#0984E3"
+                                                Style="{StaticResource ModernButton}"
+                                                Margin="5,0,0,0"
+                                                Click="PlayAudioMale_Click" />
+                                    </UniformGrid>
+
+                                    <TextBlock Text="Lưu vào chủ đề:"
+                                               FontWeight="Bold"
+                                               Margin="0,0,0,5"
+                                               Foreground="#636E72" />
+                                    <ComboBox x:Name="cboTopicSelect"
+                                              Height="40"
+                                              FontSize="15"
+                                              VerticalContentAlignment="Center"
+                                              SelectionChanged="cboTopicSelect_SelectionChanged"
+                                              Margin="0,0,0,10" />
+                                    <TextBlock x:Name="txtExistStatus"
+                                               Foreground="#10AC84"
+                                               FontWeight="Bold"
+                                               Margin="0,0,0,10"
+                                               HorizontalAlignment="Center" />
+                                    <Button Content="➕ Lưu Từ Vựng"
+                                            x:Name="btnSaveWord"
+                                            Background="#10AC84"
+                                            Style="{StaticResource ModernButton}"
+                                            Click="SaveWord_Click" />
+                                    <TextBlock x:Name="txtSaveStatus"
+                                               Foreground="#10AC84"
+                                               FontWeight="Bold"
+                                               Margin="0,10,0,0"
+                                               HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- CỘT NGHĨA (CHỈ ĐỂ TỪ LOẠI 1 & 2) -->
+                            <Border Grid.Column="1"
+                                    Background="White"
+                                    CornerRadius="12"
+                                    Padding="25"
+                                    VerticalAlignment="Top">
+                                <StackPanel>
+                                    <TextBlock Text="Nghĩa Tiếng Việt:"
+                                               FontSize="16"
+                                               Foreground="#B2BEC3"
+                                               FontWeight="Bold" />
+                                    <TextBlock x:Name="txtMainMeaningVi"
+                                               Text="Quả táo"
+                                               FontSize="45"
+                                               FontWeight="Bold"
+                                               Foreground="#D63031"
+                                               Margin="0,5,0,20"
+                                               TextWrapping="Wrap" />
+                                    <Separator Margin="0,0,0,20" />
+
+                                    <StackPanel Background="#F8F9FA"
+                                                Margin="0,0,0,15">
+                                        <TextBlock Text="Từ loại thông dụng 1:"
+                                                   Foreground="#636E72"
+                                                   FontWeight="Bold"
+                                                   Margin="0,0,0,5" />
+                                        <TextBlock x:Name="txtType1"
+                                                   Text="Danh từ (Noun)"
+                                                   FontStyle="Italic"
+                                                   Foreground="#E17055"
+                                                   FontWeight="Bold"
+                                                   FontSize="22" />
+                                    </StackPanel>
+
+                                    <StackPanel x:Name="panelType2"
+                                                Background="#F8F9FA">
+                                        <TextBlock Text="Từ loại thông dụng 2:"
+                                                   Foreground="#636E72"
+                                                   FontWeight="Bold"
+                                                   Margin="0,0,0,5" />
+                                        <TextBlock x:Name="txtType2"
+                                                   Text="Động từ (Verb)"
+                                                   FontStyle="Italic"
+                                                   Foreground="#E17055"
+                                                   FontWeight="Bold"
+                                                   FontSize="22" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <!-- ================= TAB 2: QUẢN LÝ CHỦ ĐỀ & CHỌN BÀI HỌC ================= -->
+            <TabItem Header="📂 Nhóm Từ Vựng"
+                     Background="White">
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="350" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Background="White"
+                            CornerRadius="12"
+                            Padding="15"
+                            Margin="0,0,15,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Danh Sách Nhóm"
+                                       FontSize="18"
+                                       FontWeight="Bold"
+                                       Margin="0,0,0,10" />
+                            <ListBox x:Name="lstTopics"
+                                     Grid.Row="1"
+                                     HorizontalContentAlignment="Stretch"
+                                     SelectionChanged="LstTopics_SelectionChanged"
+                                     BorderBrush="#DFE6E9">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <!-- Dùng Grid chia 2 cột để dàn đều 2 bên -->
+                                        <Grid Margin="5,8">
+                                            <Grid.ToolTip>
+                                                <ToolTip Background="#1E293B"
+                                                         Foreground="White"
+                                                         BorderThickness="0"
+                                                         HasDropShadow="True">
+                                                    <StackPanel Margin="5">
+                                                        <TextBlock Text="Lịch sử học tập"
+                                                                   FontWeight="Bold"
+                                                                   FontSize="14"
+                                                                   Foreground="#38BDF8"
+                                                                   Margin="0,0,0,5" />
+                                                        <!-- Ràng buộc (Binding) với biến HistoryLog trong code C# -->
+                                                        <TextBlock Text="{Binding LastLearnDate,StringFormat='Lần học cuối: {0}'}"
+                                                                   FontSize="12"
+                                                                   TextWrapping="Wrap"
+                                                                   MaxWidth="250" />
+                                                        <TextBlock Text="{Binding LastTestDate,StringFormat='Lần test cuối: {0}'}"
+                                                                   FontSize="12"
+                                                                   TextWrapping="Wrap"
+                                                                   MaxWidth="250" />
+                                                    </StackPanel>
+                                                </ToolTip>
+                                            </Grid.ToolTip>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="200" />
+                                                <!-- Cột 1: Tự động co giãn chiếm phần lớn -->
+                                                <ColumnDefinition Width="60" />
+                                                <!-- Cột 2: Chỉ ôm sát cái số lượng -->
+                                                <ColumnDefinition Width="50" />
+                                                <ColumnDefinition Width="50" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- Tên nhóm (Nằm bên trái) -->
+                                            <!-- Lưu ý: Thay "GroupName" bằng tên biến chứa tên nhóm trong code C# của bạn -->
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding Name}"
+                                                       FontSize="16"
+                                                       FontWeight="SemiBold"
+                                                       VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+
+                                            <!-- Số lượng từ (Nằm bên phải, thiết kế dạng Badge bo góc) -->
+                                            <Border Grid.Column="1"
+                                                    Background="#E2E8F0"
+                                                    CornerRadius="10"
+                                                    Padding="10,2"
+                                                    Margin="5,0"
+                                                    VerticalAlignment="Center"
+                                                    HorizontalAlignment="Stretch">
+
+                                                <TextBlock Text="{Binding TotalWords, StringFormat='{}{0} từ'}"
+                                                           Foreground="#475569"
+                                                           FontSize="12"
+                                                           TextAlignment="Center"
+                                                           FontWeight="Bold" />
+                                            </Border>
+                                            <Border Grid.Column="2"
+                                                    Background="#E0E7FF"
+                                                    CornerRadius="10"
+                                                    Padding="5,2"
+                                                    Margin="5,0"
+                                                    VerticalAlignment="Center"
+                                                    HorizontalAlignment="Stretch">
+
+                                                <TextBlock Text="{Binding LearnCount, StringFormat='{}{0}'}"
+                                                           Foreground="#475569"
+                                                           FontSize="12"
+                                                           TextAlignment="Center"
+                                                           FontWeight="Bold" />
+                                            </Border>
+                                            <Border Grid.Column="3"
+                                                    Background="#00CEC9"
+                                                    CornerRadius="10"
+                                                    Padding="10,2"
+                                                    Margin="5,0"
+                                                    VerticalAlignment="Center"
+                                                    HorizontalAlignment="Stretch">
+
+                                                <TextBlock Text="{Binding TestCount, StringFormat='{}{0}'}"
+                                                           Foreground="White"
+                                                           FontSize="12"
+                                                           TextAlignment="Center"
+                                                           FontWeight="Bold" />
+                                            </Border>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <Grid Grid.Row="2"
+                                  Margin="0,10,0,20">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button Content="Thêm"
+                                        Background="#0984E3"
+                                        Style="{StaticResource ModernButton}"
+                                        Margin="0,0,5,0"
+                                        Click="AddTopic_Click" />
+                                <Button Grid.Column="1"
+                                        Content="Sửa"
+                                        Background="#FDCB6E"
+                                        Foreground="#2D3436"
+                                        Style="{StaticResource ModernButton}"
+                                        Margin="0,0,5,0"
+                                        Click="EditTopic_Click" />
+                                <Button Grid.Column="2"
+                                        Content="Xóa"
+                                        Background="#D63031"
+                                        Style="{StaticResource ModernButton}"
+                                        Click="DeleteTopic_Click" />
+                            </Grid>
+
+                            <Grid Grid.Row="3"
+                                  Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button Content="🎮 Ôn Tất Cả"
+                                        Height="45"
+                                        Background="#E84393"
+                                        Style="{StaticResource ModernButton}"
+                                        Margin="0,0,5,0"
+                                        Click="StartTopicLesson_Click" />
+                                <Button Grid.Column="1"
+                                        Content="🎮 Ôn Từ Tích"
+                                        Height="45"
+                                        Background="#00CEC9"
+                                        Style="{StaticResource ModernButton}"
+                                        Margin="5,0,0,0"
+                                        Click="StartSelectedLesson_Click" />
+                            </Grid>
+
+                            <Grid Grid.Row="4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button Content="⏱ Thi Tất Cả"
+                                        Height="45"
+                                        Background="#6C5CE7"
+                                        Style="{StaticResource ModernButton}"
+                                        Margin="0,0,5,0"
+                                        Click="StartTopicExam_Click" />
+                                <Button Grid.Column="1"
+                                        Content="⏱ Thi Từ Tích"
+                                        Height="45"
+                                        Background="#0984E3"
+                                        Style="{StaticResource ModernButton}"
+                                        Margin="5,0,0,0"
+                                        Click="StartSelectedExam_Click" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Column="1"
+                            Background="White"
+                            CornerRadius="12"
+                            Padding="15"
+                            Margin="0,0,15,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Từ Đã Lưu"
+                                       FontSize="18"
+                                       FontWeight="Bold"
+                                       Margin="0,0,0,5" />
+                            <TextBlock Text="(Các từ làm sai bài thi sẽ tự động được Tích)"
+                                       FontSize="13"
+                                       Foreground="#B2BEC3"
+                                       FontStyle="Italic"
+                                       Margin="0,0,0,10"
+                                       Grid.Row="1" />
+
+                            <ListBox x:Name="lstWordsInTopic"
+                                     Grid.Row="2"
+                                     SelectionChanged="LstWordsInTopic_SelectionChanged"
+                                     BorderBrush="#DFE6E9"
+                                     HorizontalContentAlignment="Stretch">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,5">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="70" />
+                                            </Grid.ColumnDefinitions>
+                                            <CheckBox IsChecked="{Binding IsSelectedForLesson}"
+                                                      VerticalAlignment="Center"
+                                                      Margin="0,0,10,0">
+                                                <CheckBox.LayoutTransform>
+                                                    <ScaleTransform ScaleX="1.3"
+                                                                    ScaleY="1.3" />
+                                                </CheckBox.LayoutTransform>
+                                            </CheckBox>
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding EnglishUpper}"
+                                                       FontSize="18"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="#2D3436"
+                                                       FontWeight="SemiBold" />
+                                            <Border Background="#E0E7FF"
+                                                    Grid.Column="2"
+                                                    CornerRadius="4"
+                                                    Padding="5,2"
+                                                    Margin="10,0,0,0">
+                                                <TextBlock Text="{Binding ReviewCount, StringFormat='Đã ôn: {0}',UpdateSourceTrigger=PropertyChanged}"
+                                                           Foreground="#3730A3"
+                                                           FontSize="12"
+                                                           FontWeight="SemiBold" />
+                                            </Border>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <Button Content="🗑 Xóa Từ Đang Chọn"
+                                    Grid.Row="3"
+                                    Margin="0,10,0,0"
+                                    Background="#D63031"
+                                    Style="{StaticResource ModernButton}"
+                                    Click="DeleteWord_Click" />
+                            <Button Content="✏️ Sửa Từ"
+                                    Grid.Row="4"
+                                    Margin="0,10,0,0"
+                                    Background="#FDCB6E"
+                                    Foreground="#2D3436"
+                                    Style="{StaticResource ModernButton}"
+                                    Click="EditWordMeaning_Click" />
+                            <Button Content="🔁 Đổi nhóm từ"
+                                    Grid.Row="5"
+                                    Margin="0,10,0,0"
+                                    Background="#3B82F6"
+                                    Style="{StaticResource ModernButton}"
+                                    Click="MoveMultipleWords_Click" />
+                        </Grid>
+                    </Border>
+
+                    <!-- QUICK VIEW RÚT GỌN TỪ LOẠI -->
+                    <Border Grid.Column="2"
+                            Background="White"
+                            CornerRadius="12"
+                            Padding="20">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="QuickViewPanel"
+                                        Visibility="Collapsed">
+                                <TextBlock Text="Thông Tin Chi Tiết"
+                                           FontSize="18"
+                                           Foreground="#B2BEC3"
+                                           FontWeight="Bold"
+                                           Margin="0,0,0,15" />
+                                <Border CornerRadius="8"
+                                        ClipToBounds="True"
+                                        Height="220"
+                                        Background="#F5F6FA"
+                                        Margin="0,0,0,15"
+                                        Padding="5">
+                                    <Image x:Name="imgQuickView"
+                                           Stretch="Uniform" />
+                                </Border>
+                                <TextBlock x:Name="txtQuickEng"
+                                           FontSize="36"
+                                           FontWeight="Bold"
+                                           Foreground="#2D3436" />
+                                <TextBlock x:Name="txtQuickPhonetic"
+                                           FontSize="18"
+                                           Foreground="#0984E3"
+                                           Margin="0,5,0,10" />
+
+                                <UniformGrid Columns="2"
+                                             Width="280"
+                                             HorizontalAlignment="Left">
+                                    <Button Content="🔊 Nữ (US)"
+                                            Background="#00CEC9"
+                                            Style="{StaticResource ModernButton}"
+                                            Margin="0,0,5,0"
+                                            Click="PlayQuickAudioFemale_Click" />
+                                    <Button Content="🔊 Nam (US)"
+                                            Background="#0984E3"
+                                            Style="{StaticResource ModernButton}"
+                                            Click="PlayQuickAudioMale_Click" />
+                                </UniformGrid>
+
+                                <Separator Margin="0,15" />
+                                <TextBlock Text="Nghĩa Tiếng Việt:"
+                                           FontSize="14"
+                                           Foreground="#B2BEC3"
+                                           FontWeight="Bold" />
+                                <TextBlock x:Name="txtQuickVi"
+                                           FontSize="32"
+                                           FontWeight="Bold"
+                                           Foreground="#D63031"
+                                           Margin="0,5,0,15"
+                                           TextWrapping="Wrap" />
+
+                                <StackPanel Background="#F8F9FA"
+                                            Margin="0,0,0,10">
+                                    <TextBlock Text="Từ loại thông dụng 1:"
+                                               Foreground="#636E72"
+                                               FontWeight="Bold"
+                                               Margin="0,0,0,5" />
+                                    <TextBlock x:Name="txtQuickType1"
+                                               Text="Danh từ (Noun)"
+                                               FontStyle="Italic"
+                                               Foreground="#E17055"
+                                               FontWeight="Bold"
+                                               FontSize="20" />
+                                </StackPanel>
+
+                                <StackPanel x:Name="panelQuickType2"
+                                            Background="#F8F9FA">
+                                    <TextBlock Text="Từ loại thông dụng 2:"
+                                               Foreground="#636E72"
+                                               FontWeight="Bold"
+                                               Margin="0,0,0,5" />
+                                    <TextBlock x:Name="txtQuickType2"
+                                               Text="Động từ (Verb)"
+                                               FontStyle="Italic"
+                                               Foreground="#E17055"
+                                               FontWeight="Bold"
+                                               FontSize="20" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ================= TAB 3: LUYỆN TẬP TỰ DO ================= -->
+            <TabItem Header="🎮 Luyện Tập"
+                     x:Name="LessonTab"
+                     Background="White">
+                <Grid Margin="0,10,0,0">
+                    <Border Background="White"
+                            CornerRadius="12"
+                            Padding="15"
+                            ClipToBounds="True">
+                        <Grid>
+                            <Image Source="Images/page2.jpg"
+                                   Stretch="UniformToFill"
+                                   Opacity="0.2"
+                                   Margin="0">
+                            </Image>
+                            <StackPanel x:Name="LessonSetupPanel"
+                                        VerticalAlignment="Center"
+                                        HorizontalAlignment="Center">
+                                <TextBlock Text="Hãy qua Tab 'Nhóm Từ Vựng' và chọn 🎮 Ôn Tập nhé!"
+                                           FontSize="20"
+                                           Foreground="Black"
+                                           HorizontalAlignment="Center"
+                                           Margin="0,0,0,20" />
+                            </StackPanel>
+
+                            <StackPanel x:Name="LessonPanel"
+                                        Visibility="Collapsed"
+                                        HorizontalAlignment="Center"
+                                        Width="750">
+                                <Grid Margin="0,0,0,15">
+                                    <StackPanel Orientation="Horizontal"
+                                                HorizontalAlignment="Left">
+                                        <Button Content="🔄 Làm Lại"
+                                                Width="120"
+                                                Background="#FDCB6E"
+                                                Foreground="#2D3436"
+                                                Style="{StaticResource ModernButton}"
+                                                Margin="0,10,10,0"
+                                                Click="RestartLesson_Click" />
+                                        <Button Content="⏹ Thoát"
+                                                Width="120"
+                                                Margin="0,10,10,0"
+                                                Background="#D63031"
+                                                Style="{StaticResource ModernButton}"
+                                                Click="EndLesson_Click" />
+                                    </StackPanel>
+                                    <TextBlock x:Name="txtProgress"
+                                               Text="Câu 1 / 10"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               Foreground="#636E72"
+                                               FontSize="18"
+                                               FontWeight="Bold" />
+                                </Grid>
+
+                                <ProgressBar x:Name="progLesson"
+                                             Height="8"
+                                             Margin="0,10,0,25"
+                                             Foreground="LimeGreen"
+                                             Background="Yellow"
+                                             BorderThickness="0" />
+                                <TextBlock x:Name="txtGameTitle"
+                                           Text="TÊN TRÒ CHƠI"
+                                           FontSize="26"
+                                           FontWeight="Bold"
+                                           Foreground="#6C5CE7"
+                                           HorizontalAlignment="Center"
+                                           Margin="0,0,0,15" />
+
+                                <Grid MinHeight="150"
+                                      Margin="0,0,0,20">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Name="txtGameHint"
+                                                   Text="(Gợi ý: Quả táo)"
+                                                   FontSize="24"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="#D63031"
+                                                   HorizontalAlignment="Center"
+                                                   Margin="0,0,0,15"
+                                                   Visibility="Collapsed" />
+                                        <TextBlock x:Name="txtQuestionText"
+                                                   FontSize="50"
+                                                   FontWeight="Bold"
+                                                   Foreground="#2D3436"
+                                                   HorizontalAlignment="Center"
+                                                   TextAlignment="Center"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Image x:Name="imgQuestionImage"
+                                           MaxHeight="220"
+                                           Stretch="Uniform"
+                                           Visibility="Collapsed" />
+                                    <UniformGrid Columns="2"
+                                                 x:Name="GameAudioButtons"
+                                                 Visibility="Collapsed"
+                                                 Width="300"
+                                                 HorizontalAlignment="Center">
+                                        <Button Content="🔊 Nghe Nữ Đọc"
+                                                Background="#00CEC9"
+                                                Style="{StaticResource ModernButton}"
+                                                Margin="0,0,5,0"
+                                                Click="PlayQuestionAudioFemale_Click" />
+                                        <Button Content="🔊 Nghe Nam Đọc"
+                                                Background="#0984E3"
+                                                Style="{StaticResource ModernButton}"
+                                                Margin="5,0,0,0"
+                                                Click="PlayQuestionAudioMale_Click" />
+                                    </UniformGrid>
+                                </Grid>
+
+                                <StackPanel x:Name="MissingLettersPanel"
+                                            Visibility="Collapsed"
+                                            Orientation="Horizontal"
+                                            HorizontalAlignment="Center"
+                                            Margin="0,10,0,20">
+                                    <TextBox x:Name="txtMissingAnswer"
+                                             Width="300"
+                                             Height="55"
+                                             FontSize="28"
+                                             FontWeight="Bold"
+                                             HorizontalContentAlignment="Center"
+                                             VerticalContentAlignment="Center"
+                                             BorderBrush="#B2BEC3"
+                                             BorderThickness="2"
+                                             Margin="0,0,15,0" />
+                                    <Button Content="Kiểm Tra"
+                                            Width="140"
+                                            Style="{StaticResource ModernButton}"
+                                            Click="CheckMissingLetters_Click" />
+                                </StackPanel>
+
+                                <UniformGrid Columns="2"
+                                             Rows="2"
+                                             x:Name="AnswersGrid"
+                                             Height="160"
+                                             Margin="0,10,0,20">
+                                    <Button x:Name="btnAns1"
+                                            Content="A"
+                                            Margin="8"
+                                            FontSize="18"
+                                            Style="{StaticResource ModernButton}"
+                                            Click="Answer_Click" />
+                                    <Button x:Name="btnAns2"
+                                            Content="B"
+                                            Margin="8"
+                                            FontSize="18"
+                                            Style="{StaticResource ModernButton}"
+                                            Click="Answer_Click" />
+                                    <Button x:Name="btnAns3"
+                                            Content="C"
+                                            Margin="8"
+                                            FontSize="18"
+                                            Style="{StaticResource ModernButton}"
+                                            Click="Answer_Click" />
+                                    <Button x:Name="btnAns4"
+                                            Content="D"
+                                            Margin="8"
+                                            FontSize="18"
+                                            Style="{StaticResource ModernButton}"
+                                            Click="Answer_Click" />
+                                </UniformGrid>
+
+                                <TextBlock x:Name="txtFeedback"
+                                           FontSize="22"
+                                           FontWeight="Bold"
+                                           HorizontalAlignment="Center"
+                                           Margin="0,0,0,15" />
+                                <Button x:Name="btnNextQuestion"
+                                        Content="Tiếp Tục ➜"
+                                        Height="50"
+                                        Width="250"
+                                        Background="#10AC84"
+                                        Style="{StaticResource ModernButton}"
+                                        Visibility="Collapsed"
+                                        Click="NextQuestion_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ================= TAB 4: KIỂM TRA (EXAM) ================= -->
+            <TabItem Header="⏱ Kiểm Tra"
+                     x:Name="ExamTab"
+                     Background="White">
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="125*" />
+                        <ColumnDefinition Width="257*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Background="White"
+                            CornerRadius="12"
+                            Padding="15"
+                            ClipToBounds="True"
+                            Grid.ColumnSpan="2">
+                        <Grid>
+                            <Image Source="Images/page3.jpg"
+                                   Stretch="UniformToFill"
+                                   Opacity="0.2"
+                                   Margin="0">
+                            </Image>
+
+                            <StackPanel x:Name="ExamSetupPanel"
+                                        VerticalAlignment="Center"
+                                        HorizontalAlignment="Center">
+                                <TextBlock x:Name="txtExamSetupInfo"
+                                           Text="Hãy qua Tab 'Nhóm Từ Vựng' và chọn nút ⏱ Thi nhé (10s/câu)"
+                                           FontSize="20"
+                                           Foreground="#D63031"
+                                           HorizontalAlignment="Center"
+                                           Margin="0,0,0,10" />
+                            </StackPanel>
+
+                            <StackPanel x:Name="ExamRunningPanel"
+                                        Visibility="Collapsed"
+                                        HorizontalAlignment="Center"
+                                        Width="750">
+                                <Grid Margin="0,10,0,10">
+                                    <Button Content="⏹ Hủy Thi"
+                                            HorizontalAlignment="Left"
+                                            Width="120"
+                                            Background="#B2BEC3"
+                                            Style="{StaticResource ModernButton}"
+                                            Click="CancelExam_Click" />
+                                    <TextBlock x:Name="txtExamProgress"
+                                               Text="Câu 1/10"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               Foreground="#636E72"
+                                               FontSize="18"
+                                               FontWeight="Bold" />
+                                </Grid>
+
+                                <Border Background="#FFEAA7"
+                                        CornerRadius="50"
+                                        Width="100"
+                                        Height="100"
+                                        HorizontalAlignment="Center"
+                                        Margin="0,0,0,15">
+                                    <TextBlock x:Name="txtExamTimer"
+                                               Text="10"
+                                               FontSize="45"
+                                               FontWeight="Bold"
+                                               Foreground="#D63031"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" />
+                                </Border>
+
+                                <TextBlock x:Name="txtExamGameTitle"
+                                           Text="Yêu cầu câu hỏi"
+                                           FontSize="26"
+                                           FontWeight="Bold"
+                                           Foreground="#6C5CE7"
+                                           HorizontalAlignment="Center"
+                                           Margin="0,0,0,20" />
+
+                                <Grid MinHeight="120"
+                                      Margin="0,0,0,20">
+                                    <TextBlock x:Name="txtExamQuestionText"
+                                               FontSize="50"
+                                               FontWeight="Bold"
+                                               Foreground="#2D3436"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               TextAlignment="Center"
+                                               TextWrapping="Wrap" />
+                                    <StackPanel x:Name="ExamAudioIndicator"
+                                                Visibility="Collapsed"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center">
+                                        <TextBlock Text="🔊 Đang phát âm thanh..."
+                                                   FontSize="24"
+                                                   Foreground="#0984E3"
+                                                   HorizontalAlignment="Center" />
+                                        <TextBlock Text="(Tự lặp lại sau 2s)"
+                                                   FontSize="16"
+                                                   Foreground="#636E72"
+                                                   HorizontalAlignment="Center"
+                                                   Margin="0,5,0,0" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <UniformGrid Columns="2"
+                                             Rows="2"
+                                             x:Name="ExamAnswersGrid"
+                                             Height="160"
+                                             Margin="0,10,0,20">
+                                    <Button x:Name="btnExamAns1"
+                                            Content="A"
+                                            Margin="8"
+                                            FontSize="18"
+                                            Style="{StaticResource ModernButton}"
+                                            Click="ExamAnswer_Click" />
+                                    <Button x:Name="btnExamAns2"
+                                            Content="B"
+                                            Margin="8"
+                                            FontSize="18"
+                                            Style="{StaticResource ModernButton}"
+                                            Click="ExamAnswer_Click" />
+                                    <Button x:Name="btnExamAns3"
+                                            Content="C"
+                                            Margin="8"
+                                            FontSize="18"
+                                            Style="{StaticResource ModernButton}"
+                                            Click="ExamAnswer_Click" />
+                                    <Button x:Name="btnExamAns4"
+                                            Content="D"
+                                            Margin="8"
+                                            FontSize="18"
+                                            Style="{StaticResource ModernButton}"
+                                            Click="ExamAnswer_Click" />
+                                </UniformGrid>
+
+                                <Button x:Name="btnExamSkip"
+                                        Content="Bỏ Qua Câu Này"
+                                        Height="45"
+                                        Width="200"
+                                        Background="#FDCB6E"
+                                        Foreground="#2D3436"
+                                        Style="{StaticResource ModernButton}"
+                                        Click="ExamSkip_Click" />
+                            </StackPanel>
+
+                            <StackPanel x:Name="ExamResultPanel"
+                                        Visibility="Collapsed"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Width="600">
+                                <TextBlock Text="KẾT QUẢ BÀI THI"
+                                           FontSize="30"
+                                           FontWeight="Bold"
+                                           Foreground="#10AC84"
+                                           HorizontalAlignment="Center"
+                                           Margin="0,0,0,20" />
+                                <Border Background="#F5F6FA"
+                                        CornerRadius="12"
+                                        Padding="20"
+                                        Margin="0,0,0,20">
+                                    <StackPanel>
+                                        <TextBlock x:Name="txtExamScore"
+                                                   Text="Điểm: 8/10"
+                                                   FontSize="40"
+                                                   FontWeight="Bold"
+                                                   Foreground="#D63031"
+                                                   HorizontalAlignment="Center"
+                                                   Margin="0,0,0,20" />
+                                        <TextBlock Text="Các từ làm sai (Đã tự động được Tích ở Tab Nhóm Từ Vựng):"
+                                                   FontSize="18"
+                                                   FontWeight="Bold"
+                                                   Foreground="#2D3436"
+                                                   Margin="0,0,0,10" />
+                                        <ListBox x:Name="lstExamWrongWords"
+                                                 Height="150"
+                                                 FontSize="16"
+                                                 BorderBrush="#DFE6E9" />
+                                    </StackPanel>
+                                </Border>
+                                <Button Content="Hoàn Tất &amp; Quay Lại"
+                                        Height="50"
+                                        Width="250"
+                                        Background="#0984E3"
+                                        Style="{StaticResource ModernButton}"
+                                        Click="CloseExamResult_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ================= TAB 5: LỊCH SỬ HỌC ================= -->
+            <TabItem Header="📅 Lịch Sử Học"
+                     Background="White">
+                <Grid Margin="0,10,0,0">
+                    <Border Background="White"
+                            CornerRadius="12"
+                            Padding="15">
+                        <StackPanel>
+                            <TextBlock Text="Tiến Độ &amp; Kết Quả Học Tập"
+                                       FontSize="22"
+                                       FontWeight="Bold"
+                                       Foreground="#2D3436"
+                                       Margin="0,0,0,15" />
+                            <ListBox x:Name="lstHistory"
+                                     Height="690"
+                                     FontSize="16"
+                                     BorderBrush="#DFE6E9"
+                                     Background="#F5F6FA"
+                                     DisplayMemberPath="DisplayText" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ================= TAB 6: CÀI ĐẶT ================= -->
+            <TabItem Header="⚙️ Cài Đặt"
+                     Background="White">
+                <Grid Margin="0,10,0,0">
+                    <Border Background="White"
+                            CornerRadius="12"
+                            Padding="30"
+                            VerticalAlignment="Top"
+                            HorizontalAlignment="Left"
+                            MinWidth="550">
+                        <StackPanel>
+                            <TextBlock Text="Cấu Hình Ứng Dụng"
+                                       FontSize="22"
+                                       FontWeight="Bold"
+                                       Margin="0,0,0,20"
+                                       Foreground="#2D3436" />
+
+                            <TextBlock Text="Thời gian mỗi câu Bài Thi (giây):"
+                                       FontWeight="Bold"
+                                       Margin="0,10,0,5" />
+                            <Slider x:Name="sldExamTime"
+                                    Minimum="3"
+                                    Maximum="20"
+                                    Value="10"
+                                    IsSnapToTickEnabled="True"
+                                    TickFrequency="1" />
+                            <TextBlock Text="{Binding ElementName=sldExamTime, Path=Value, StringFormat={}{0} s/câu}"
+                                       HorizontalAlignment="Right"
+                                       Foreground="#D63031"
+                                       FontWeight="Bold"
+                                       Margin="0,0,0,15" />
+
+                            <TextBlock Text="Độ dài bài học (Tổng số lần lặp từ):"
+                                       FontWeight="Bold"
+                                       Margin="0,10,0,5" />
+                            <Slider x:Name="sldQuestionsCount"
+                                    Minimum="3"
+                                    Maximum="5"
+                                    Value="3"
+                                    IsSnapToTickEnabled="True"
+                                    TickFrequency="1" />
+
+                            <TextBlock Text="{Binding ElementName=sldQuestionsCount, Path=Value, StringFormat=Lặp {0} lần}"
+                                       HorizontalAlignment="Right"
+                                       Foreground="#6C5CE7"
+                                       FontWeight="Bold"
+                                       Margin="0,0,0,15" />
+                            <TextBlock Text="Tốc độ đọc (Chậm -10 ➜ Nhanh +10):"
+                                       FontWeight="Bold"
+                                       Margin="0,10,0,5" />
+                            <Slider x:Name="sldVoiceSpeed"
+                                    Minimum="-10"
+                                    Maximum="10"
+                                    Value="0"
+                                    IsSnapToTickEnabled="True"
+                                    TickFrequency="1" />
+                            <TextBlock Text="{Binding ElementName=sldVoiceSpeed, Path=Value, StringFormat=Mức: {0}}"
+                                       HorizontalAlignment="Right"
+                                       Foreground="#6C5CE7"
+                                       FontWeight="Bold"
+                                       Margin="0,0,0,15" />
+                            <TextBlock Text="Bật / Tắt các loại Game cho LUYỆN TẬP:"
+                                       FontWeight="Bold"
+                                       Margin="0,10,0,10" />
+                            <CheckBox x:Name="chkMatchMeaning"
+                                      Content="Anh ➡ Việt (Đoán nghĩa)"
+                                      IsChecked="True"
+                                      FontSize="16"
+                                      Margin="0,5" />
+                            <CheckBox x:Name="chkMatchMeaningViEn"
+                                      Content="Việt ➡ Anh (Dịch sang Anh)"
+                                      IsChecked="True"
+                                      FontSize="16"
+                                      Margin="0,5" />
+                            <CheckBox x:Name="chkMatchImage"
+                                      Content="Nhìn Hình Đoán Từ"
+                                      IsChecked="True"
+                                      FontSize="16"
+                                      Margin="0,5" />
+                            <CheckBox x:Name="chkMissingLetters"
+                                      Content="Điền Chữ Cái Còn Thiếu"
+                                      IsChecked="True"
+                                      FontSize="16"
+                                      Margin="0,5" />
+                            <CheckBox x:Name="chkListenSelect"
+                                      Content="Nghe Âm Thanh Đoán Từ"
+                                      IsChecked="True"
+                                      FontSize="16"
+                                      Margin="0,5" />
+
+                            <Button Content="Lưu Cấu Hình"
+                                    Height="45"
+                                    Margin="0,30,0,0"
+                                    Style="{StaticResource ModernButton}"
+                                    Click="SaveSettings_Click" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</Window>
