@@ -758,8 +758,12 @@ namespace EnglishVocabApp
                     if (db.Settings.GameMeaningViEn) others.Add(GameType.MatchMeaningViEn);
                     if (db.Settings.GameListen) others.Add(GameType.ListenSelectEnVi);
 
-                    if (others.Count == 0) others.Add(GameType.MatchMeaningEnVi); // Fallback an toàn nếu ko bật game nào
-
+                    if (others.Count == 0)
+                    {
+                        others.Add(GameType.MatchMeaningEnVi);
+                        others.Add(GameType.MatchMeaningViEn);
+                        others.Add(GameType.MissingLetters);
+                    }
                     // Xáo trộn nhóm game phụ để chia slot công bằng (tránh game nào cũng đứng đầu)
                     var shuffledOthers = others.OrderBy(x => Guid.NewGuid()).ToList();
 
@@ -936,8 +940,8 @@ namespace EnglishVocabApp
                     {
                        GameType.MatchMeaningEnVi, GameType.MatchMeaningEnVi,                             // 2 slot (20%)
                         GameType.MatchMeaningViEn,  GameType.MatchMeaningViEn,GameType.MatchMeaningViEn,  // 3 slot (30%)
-                         GameType.ListenSelectEnEn,// 1 slot (10%) - Nghe chọn TA
-                        GameType.MissingLetters, GameType.MissingLetters,                           // 2slot (20%) - Chính tả   
+                         //GameType.ListenSelectEnEn,// 1 slot (10%) - Nghe chọn TA
+                        GameType.MissingLetters, GameType.MissingLetters, GameType.MissingLetters,    // 3 slot (30%) - Chính tả   
                          GameType.ListenSelectEnVi,  GameType.ListenSelectEnVi   // 2 slot (20%) - Nghe chọn TV
             };
 
@@ -963,7 +967,9 @@ namespace EnglishVocabApp
             {
                 txtExamGameTitle.Text = "Chọn từ tiếng Anh tương ứng:"; txtExamQuestionText.Text = char.ToUpper(currentExamWord.MainMeaningVi[0]) + currentExamWord.MainMeaningVi.Substring(1); currentCorrectAnswer = currentExamWord.EnglishUpper;
                 var options = new List<string> { currentCorrectAnswer };
-                options.AddRange(currentLessonWords.Where(w => w.English != currentExamWord.English).Select(w => w.EnglishUpper).Distinct().OrderBy(x => Guid.NewGuid()).Take(3));
+                options.AddRange(currentLessonWords.Where(w => w.English != currentExamWord.English).Select(w => w.EnglishUpper).Distinct().OrderBy(x => Guid.NewGuid()).Take(2));
+                var otherWordsFromOtherTopics = db.Topics.Where(t => t.Name != currentLearningTopic.Name).SelectMany(t => t.Words).Where(w => w.English != currentExamWord.English).Select(w => w.EnglishUpper).Distinct().OrderBy(x => Guid.NewGuid()).Take(1);
+                options.AddRange(otherWordsFromOtherTopics);
                 PopulateExamAnswers(options);
             }
             else if (activeGameType == GameType.ListenSelectEnEn)
