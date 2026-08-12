@@ -15,6 +15,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using static EnglishVocabApp.MainWindow;
+using static System.Net.WebRequestMethods;
 
 namespace EnglishVocabApp
 {
@@ -41,13 +42,13 @@ namespace EnglishVocabApp
             cmbPartOfSpeech.ItemsSource = PartOfSpeechs;
             if (currentWord.Meanings.Count > 0)
             {
-                cmbPartOfSpeech.SelectedItem = PartOfSpeechs.FirstOrDefault(x=>x==currentWord.Meanings[0].Type);
+                cmbPartOfSpeech.SelectedItem = PartOfSpeechs.FirstOrDefault(x => x == currentWord.Meanings[0].Type);
             }
             else
             {
                 cmbPartOfSpeech.SelectedIndex = 0;
             }
-            if(currentWord.ImageUrl!=string.Empty)
+            if (currentWord.ImageUrl != string.Empty)
             {
                 LoadImage(currentWord.ImageUrl);
                 txtImageUrl.Text = currentWord.ImageUrl;
@@ -59,7 +60,19 @@ namespace EnglishVocabApp
         // 1. TẢI ẢNH TỪ LINK TRÊN MẠNG (Đề xuất web)
         private void LoadWebImage_Click(object sender, RoutedEventArgs e)
         {
-            txtImageUrl.Text = $"https://tse1.mm.bing.net/th?q={txtEnglish.Text.ToLower().Trim()}+clipart";
+            if (!txtImageUrl.Text.Contains("https"))
+            {
+                return;
+            }
+            var template = $"https://tse1.mm.bing.net/th?q={txtEnglish.Text.ToLower().Trim()}+clipart";
+            if (txtImageUrl.Text.Contains("https") && txtImageUrl.Text != template)
+            {
+                LoadImage(txtImageUrl.Text);
+            }
+            else
+            {
+                txtImageUrl.Text = template;
+            }    
             try
             {
                 LoadImage(txtImageUrl.Text);
